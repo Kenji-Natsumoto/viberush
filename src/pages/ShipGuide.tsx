@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PostShipOverlay } from "@/components/PostShipOverlay";
-import { Download, ExternalLink, Image, Layers, CheckCircle2, Sparkles, FileText, PenTool, ChevronRight } from "lucide-react";
+import { MakerAccountFields } from "@/components/MakerAccountFields";
+import { MakerAccountPrompt } from "@/components/MakerAccountPrompt";
+import { Download, Image, Layers, CheckCircle2, Sparkles, FileText, PenTool, ChevronRight, ChevronLeft } from "lucide-react";
 import bannerExample1 from "@/assets/banner-example-1.jpg";
 import bannerExample2 from "@/assets/banner-example-2.jpg";
 import bannerExample3 from "@/assets/banner-example-3.jpg";
@@ -15,6 +17,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCreateProduct } from "@/hooks/useProducts";
 import { fireConfetti } from "@/lib/confetti";
+import {
+  emptyMakerAccountValues,
+  makerAccountToPayload,
+  validateMakerAccount,
+  type MakerAccountErrors,
+  type MakerAccountValues,
+} from "@/lib/makerAccount";
 
 const CHECKLIST_URL = "/ship-checklist.csv";
 const PSD_URL = "#photoshop-template";
@@ -45,9 +54,14 @@ const thumbnailTips = [
   "Maintain brand consistency with your hero banner.",
 ];
 
+type ShipStep = "maker" | "product";
+
 export default function ShipGuide() {
   const { user } = useAuth();
   const createProduct = useCreateProduct();
+  const [step, setStep] = useState<ShipStep>("maker");
+  const [makerAccount, setMakerAccount] = useState<MakerAccountValues>(emptyMakerAccountValues);
+  const [makerErrors, setMakerErrors] = useState<MakerAccountErrors>({});
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [shipped, setShipped] = useState(false);
@@ -55,30 +69,50 @@ export default function ShipGuide() {
   const [showOverlay, setShowOverlay] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const validate = () => {
+  const validateProduct = () => {
     const e: Record<string, string> = {};
     if (!name.trim()) e.name = "Required";
     if (!description.trim()) e.description = "Required";
-    // makerName (Demo URL) is optional
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
+  const handleContinueFromMaker = () => {
+    const nextErrors = validateMakerAccount(makerAccount);
+    setMakerErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    setStep("product");
+  };
+
   const handleShip = async () => {
-    if (!validate()) return;
+    const nextMakerErrors = validateMakerAccount(makerAccount);
+    setMakerErrors(nextMakerErrors);
+    if (Object.keys(nextMakerErrors).length > 0) {
+      setStep("maker");
+      return;
+    }
+    if (!validateProduct()) return;
+
+    const makerPayload = makerAccountToPayload(makerAccount);
     try {
       const product = await createProduct.mutateAsync({
         name: name.trim(),
         description: description.trim(),
+        ...makerPayload,
       });
       fireConfetti();
       setShipped(true);
       setShippedProductId(product.id);
       setShowOverlay(true);
-    } catch {}
+    } catch {
+      // Error handled in mutation
+    }
   };
 
   const handleReset = () => {
+    setStep("maker");
+    setMakerAccount(emptyMakerAccountValues());
+    setMakerErrors({});
     setName("");
     setDescription("");
     setShipped(false);
@@ -90,6 +124,7 @@ export default function ShipGuide() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header onSubmitClick={() => {}} />
+      <MakerAccountPrompt />
 
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-16">
         {/* Sign-up prompt for unauthenticated users */}
@@ -112,7 +147,7 @@ export default function ShipGuide() {
             THE 30sec. SHIP
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            2 fields. 30 seconds. Your product goes live on VibeRush.
+            Maker account + 2 fields. 30 seconds. Your product goes live on VibeRush.
           </p>
         </div>
 
@@ -152,14 +187,14 @@ export default function ShipGuide() {
           </div>
         </section>
 
-        {/* Section 1: SHIP is super easy */}
+        {/* Section 1: SHIP form */}
         <section className="mb-20 bg-muted -mx-4 sm:-mx-6 px-4 sm:px-6 py-8 rounded-2xl">
           <div className="flex items-center gap-2 mb-6">
             <Sparkles className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-semibold text-foreground">SHIP in 2 Fields</h2>
+            <h2 className="text-xl font-semibold text-foreground">SHIP in seconds</h2>
           </div>
           <p className="text-muted-foreground mb-8 leading-relaxed">
-            That's all it takes to publish your work to the world. No friction. No lengthy forms. Just two fields and you're live.
+            Start with how we can reach you, then add your product name and description. Polish everything else later.
           </p>
           {shipped ? (
             <Card className="border border-border bg-muted/30">
@@ -185,7 +220,7 @@ export default function ShipGuide() {
             </Card>
           ) : (
             <Card className="border border-border bg-muted/60">
-              <CardContent className="p-6 sm:p-8 space-y-4">
+              <CardContent className="p-6 sm:p-8 space-y-5">
                 {!user && (
                   <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
                     <span className="text-yellow-600 dark:text-yellow-400 text-sm">⚠️</span>
@@ -194,43 +229,85 @@ export default function ShipGuide() {
                     </p>
                   </div>
                 )}
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                    Product Name
-                  </label>
-                  <Input
-                    value={name}
-                    onChange={(e) => { setName(e.target.value); setErrors(p => ({ ...p, name: "" })); }}
-                    placeholder="e.g. VibeFlow"
-                    className="bg-background border-border"
-                  />
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
+
+                {/* Step indicator */}
+                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <span className={step === "maker" ? "text-foreground" : ""}>1. Maker account</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                  <span className={step === "product" ? "text-foreground" : ""}>2. Product</span>
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                    Description
-                  </label>
-                  <p className="text-xs text-amber-600 dark:text-amber-400 font-medium mb-2 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
-                    ✏️ Keep it short and simple — describe what your product does in plain English, as if explaining it to a friend.
-                  </p>
-                  <Textarea
-                    value={description}
-                    onChange={(e) => { setDescription(e.target.value); setErrors(p => ({ ...p, description: "" })); }}
-                    placeholder="What does your app do?"
-                    rows={3}
-                    className="bg-background border-border resize-none"
-                  />
-                  {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
-                </div>
-                <div className="pt-2">
-                  <Button
-                    onClick={handleShip}
-                    disabled={!user || createProduct.isPending}
-                    className="gap-2"
-                  >
-                    {createProduct.isPending ? "Shipping..." : "SHIP →"}
-                  </Button>
-                </div>
+
+                {step === "maker" ? (
+                  <>
+                    <MakerAccountFields
+                      values={makerAccount}
+                      errors={makerErrors}
+                      onChange={(next) => {
+                        setMakerAccount(next);
+                        setMakerErrors({});
+                      }}
+                      idPrefix="ship"
+                    />
+                    <div className="pt-2 flex justify-end">
+                      <Button
+                        onClick={handleContinueFromMaker}
+                        disabled={!user}
+                        className="gap-2"
+                      >
+                        Continue
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
+                        Product Name
+                      </label>
+                      <Input
+                        value={name}
+                        onChange={(e) => { setName(e.target.value); setErrors(p => ({ ...p, name: "" })); }}
+                        placeholder="e.g. VibeFlow"
+                        className="bg-background border-border"
+                      />
+                      {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
+                        Description
+                      </label>
+                      <p className="text-xs text-amber-600 dark:text-amber-400 font-medium mb-2 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
+                        ✏️ Keep it short and simple — describe what your product does in plain English, as if explaining it to a friend.
+                      </p>
+                      <Textarea
+                        value={description}
+                        onChange={(e) => { setDescription(e.target.value); setErrors(p => ({ ...p, description: "" })); }}
+                        placeholder="What does your app do?"
+                        rows={3}
+                        className="bg-background border-border resize-none"
+                      />
+                      {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
+                    </div>
+                    <div className="pt-2 flex items-center justify-between gap-3">
+                      <Button
+                        variant="ghost"
+                        onClick={() => setStep("maker")}
+                        className="gap-1"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                        Back
+                      </Button>
+                      <Button
+                        onClick={handleShip}
+                        disabled={!user || createProduct.isPending}
+                        className="gap-2"
+                      >
+                        {createProduct.isPending ? "Shipping..." : "SHIP →"}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           )}
@@ -270,7 +347,6 @@ export default function ShipGuide() {
           <p className="text-muted-foreground mb-6 leading-relaxed">
             Prepare everything before you SHIP. This spreadsheet organizes all the information you'll need — fill it out at your own pace, then copy-paste into VibeRush when ready.
           </p>
-          {/* Preview table */}
           <div className="border border-border rounded-lg overflow-hidden mb-6">
             <table className="w-full text-sm">
               <thead>
@@ -312,7 +388,6 @@ export default function ShipGuide() {
             Your hero banner is the first thing visitors see. A well-crafted 1584 × 396px banner (4:1 ratio, LinkedIn-compatible) makes a lasting impression.
           </p>
 
-          {/* Size spec */}
           <Card className="border border-border mb-8">
             <CardContent className="p-6">
               <div className="flex items-center gap-4 mb-4">
@@ -325,7 +400,6 @@ export default function ShipGuide() {
             </CardContent>
           </Card>
 
-          {/* Banner examples - placeholders */}
           <div className="space-y-3 mb-8">
             <p className="text-sm font-medium text-foreground">Examples of great banners:</p>
             {[
@@ -344,7 +418,6 @@ export default function ShipGuide() {
             ))}
           </div>
 
-          {/* Steps */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             {bannerSteps.map((s) => (
               <div key={s.step} className="flex gap-3 p-4 rounded-lg bg-muted/40">
@@ -359,7 +432,6 @@ export default function ShipGuide() {
             ))}
           </div>
 
-          {/* Template downloads */}
           <div className="flex flex-wrap gap-3 mb-4">
             <Button asChild variant="outline" className="gap-2">
               <a href={PSD_URL}>
@@ -389,7 +461,6 @@ export default function ShipGuide() {
             For makers who want every detail polished. Your product icon (thumbnail) appears throughout VibeRush at various sizes.
           </p>
 
-          {/* Specs */}
           <Card className="border border-border mb-8">
             <CardContent className="p-6">
               <p className="text-sm font-medium text-foreground mb-2">Recommended specs:</p>
@@ -401,7 +472,6 @@ export default function ShipGuide() {
             </CardContent>
           </Card>
 
-          {/* Good vs Bad */}
           <div className="grid grid-cols-2 gap-4 mb-8">
             <div>
               <p className="text-sm font-medium text-foreground mb-2 flex items-center gap-1">
@@ -427,7 +497,6 @@ export default function ShipGuide() {
             </div>
           </div>
 
-          {/* Tips */}
           <div className="space-y-2">
             {thumbnailTips.map((tip, i) => (
               <div key={i} className="flex items-start gap-2 text-sm">
