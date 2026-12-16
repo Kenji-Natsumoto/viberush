@@ -205,6 +205,8 @@ export function useCreateProduct() {
           contact_email: input.contactEmail || '',
           x_url: input.xUrl || '',
           linkedin_url: input.linkedinUrl || '',
+          maker_x_handle: input.makerXHandle || null,
+          maker_linkedin_url: input.makerLinkedinUrl || null,
           github_url: input.githubUrl || '',
           proxy_avatar_url: input.proxyAvatarUrl || '',
         })
@@ -212,10 +214,25 @@ export function useCreateProduct() {
         .single();
 
       if (error) throw error;
+
+      // Private email lives in a separate table so public product SELECT never returns it
+      if (input.makerEmail) {
+        const { error: emailError } = await supabase.from('product_maker_emails').upsert(
+          {
+            product_id: data.id,
+            maker_email: input.makerEmail,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'product_id' }
+        );
+        if (emailError) throw emailError;
+      }
+
       return dbProductToProduct(data as DbProduct);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
+      queryClient.invalidateQueries({ queryKey: ['products-missing-maker-account'] });
       toast({
         title: "Shipped! 🎉",
         description: "Your proof is now live on VibeRush!",
@@ -258,49 +275,78 @@ export function useUpdateProduct() {
       if (input.contactEmail !== undefined) updateData.contact_email = input.contactEmail;
       if (input.xUrl !== undefined) updateData.x_url = input.xUrl || null;
       if (input.linkedinUrl !== undefined) updateData.linkedin_url = input.linkedinUrl || null;
+      if (input.makerXHandle !== undefined) updateData.maker_x_handle = input.makerXHandle || null;
+      if (input.makerLinkedinUrl !== undefined) {
+        updateData.maker_linkedin_url = input.makerLinkedinUrl || null;
+      }
       if (input.githubUrl !== undefined) updateData.github_url = input.githubUrl || null;
       if (input.proxyCreatorName !== undefined) updateData.proxy_creator_name = input.proxyCreatorName || null;
       if (input.proxyAvatarUrl !== undefined) updateData.proxy_avatar_url = input.proxyAvatarUrl || null;
 
-      // Try update as original submitter (user_id) first
-      const { error, count } = await supabase
-        .from('products')
-        .update(updateData, { count: 'exact' })
-        .eq('id', id)
-        .eq('user_id', user.id);
+      // makerEmail is never written to products — handled after the public update
+      const hasPublicUpdate = Object.keys(updateData).length > 0;
 
-      if (error) throw error;
-
-      // If 0 rows updated, try as verified owner (owner_id)
-      if (typeof count === 'number' && count === 0) {
-        const { error: ownerError, count: ownerCount } = await supabase
+      if (hasPublicUpdate) {
+        // Try update as original submitter (user_id) first
+        const { error, count } = await supabase
           .from('products')
           .update(updateData, { count: 'exact' })
           .eq('id', id)
-          .eq('owner_id', user.id);
+          .eq('user_id', user.id);
 
-        if (ownerError) throw ownerError;
+        if (error) throw error;
 
-        if (typeof ownerCount === 'number' && ownerCount === 0) {
-          // Check why it failed
-          const { data: ownerRow, error: ownerErr } = await supabase
+        // If 0 rows updated, try as verified owner (owner_id)
+        if (typeof count === 'number' && count === 0) {
+          const { error: ownerError, count: ownerCount } = await supabase
             .from('products')
-            .select('user_id, owner_id, claim_status')
+            .update(updateData, { count: 'exact' })
             .eq('id', id)
-            .maybeSingle();
+            .eq('owner_id', user.id);
 
-          if (ownerErr) throw ownerErr;
-          if (!ownerRow) throw new Error('Product not found');
+          if (ownerError) throw ownerError;
 
-          console.log('[VibeRush Debug] Update failed:', { userId: user.id, product: ownerRow });
+          if (typeof ownerCount === 'number' && ownerCount === 0) {
+            // Check why it failed
+            const { data: ownerRow, error: ownerErr } = await supabase
+              .from('products')
+              .select('user_id, owner_id, claim_status')
+              .eq('id', id)
+              .maybeSingle();
 
-          if (ownerRow.user_id !== user.id && ownerRow.owner_id !== user.id) {
-            throw new Error("You're logged in with a different account than the owner of this app.");
+            if (ownerErr) throw ownerErr;
+            if (!ownerRow) throw new Error('Product not found');
+
+            console.log('[VibeRush Debug] Update failed:', { userId: user.id, product: ownerRow });
+
+            if (ownerRow.user_id !== user.id && ownerRow.owner_id !== user.id) {
+              throw new Error("You're logged in with a different account than the owner of this app.");
+            }
+
+            throw new Error(
+              'Your Supabase RLS policy is blocking UPDATE on products. Please ensure an UPDATE policy allows owner_id or user_id match.'
+            );
           }
+        }
+      }
 
-          throw new Error(
-            'Your Supabase RLS policy is blocking UPDATE on products. Please ensure an UPDATE policy allows owner_id or user_id match.'
+      if (input.makerEmail !== undefined) {
+        if (input.makerEmail) {
+          const { error: emailError } = await supabase.from('product_maker_emails').upsert(
+            {
+              product_id: id,
+              maker_email: input.makerEmail,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'product_id' }
           );
+          if (emailError) throw emailError;
+        } else {
+          const { error: emailError } = await supabase
+            .from('product_maker_emails')
+            .delete()
+            .eq('product_id', id);
+          if (emailError) throw emailError;
         }
       }
 
@@ -310,6 +356,9 @@ export function useUpdateProduct() {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
       queryClient.invalidateQueries({ queryKey: ['product', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['my-products'] });
+      queryClient.invalidateQueries({ queryKey: ['maker-email', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['maker-emails-batch'] });
+      queryClient.invalidateQueries({ queryKey: ['products-missing-maker-account'] });
       toast({
         title: "Changes Saved! ✨",
         description: "Your app has been updated successfully.",

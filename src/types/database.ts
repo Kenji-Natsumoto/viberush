@@ -68,6 +68,10 @@ export interface DbProduct {
   contact_email: string | null;
   x_url?: string | null;
   linkedin_url?: string | null;
+  /** Public maker X handle (@name). Prefer over legacy x_url for outreach. */
+  maker_x_handle?: string | null;
+  /** Public maker LinkedIn profile URL. Prefer over legacy linkedin_url. */
+  maker_linkedin_url?: string | null;
   github_url?: string | null;
   proxy_creator_name?: string | null;
   proxy_avatar_url?: string | null;
@@ -101,6 +105,15 @@ export interface Product {
   contactEmail: string;
   xUrl?: string;
   linkedinUrl?: string;
+  /** Public maker X handle (@name) — shown on product pages */
+  makerXHandle?: string;
+  /** Public maker LinkedIn URL — shown on product pages */
+  makerLinkedinUrl?: string;
+  /**
+   * Private maker email. Never populated from public product selects.
+   * Loaded only via product_maker_emails for owner/admin.
+   */
+  makerEmail?: string;
   githubUrl?: string;
   proxyCreatorName?: string;
   proxyAvatarUrl?: string;
@@ -145,6 +158,9 @@ export function dbProductToProduct(dbProduct: DbProduct, globalAvatarUrl?: strin
     contactEmail: dbProduct.contact_email ?? '',
     xUrl: dbProduct.x_url ?? undefined,
     linkedinUrl: dbProduct.linkedin_url ?? undefined,
+    makerXHandle: dbProduct.maker_x_handle ?? undefined,
+    makerLinkedinUrl: dbProduct.maker_linkedin_url ?? undefined,
+    // makerEmail intentionally omitted — private table only
     githubUrl: dbProduct.github_url ?? undefined,
     proxyCreatorName: dbProduct.proxy_creator_name ?? undefined,
     proxyAvatarUrl: dbProduct.proxy_avatar_url ?? undefined,
@@ -180,6 +196,10 @@ export interface CreateProductInput {
   contactEmail?: string;
   xUrl?: string;
   linkedinUrl?: string;
+  makerXHandle?: string;
+  makerLinkedinUrl?: string;
+  /** Written to product_maker_emails (private), never to products */
+  makerEmail?: string;
   githubUrl?: string;
   proxyAvatarUrl?: string;
 }
@@ -201,6 +221,10 @@ export interface UpdateProductInput {
   contactEmail?: string;
   xUrl?: string;
   linkedinUrl?: string;
+  makerXHandle?: string | null;
+  makerLinkedinUrl?: string | null;
+  /** Written to product_maker_emails (private), never to products */
+  makerEmail?: string | null;
   githubUrl?: string;
   proxyCreatorName?: string;
   proxyAvatarUrl?: string;
