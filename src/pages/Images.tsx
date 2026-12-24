@@ -128,7 +128,7 @@ function ProductImageCard({ product }: { product: Product }) {
               }} />
             </div>
             {hasAvatar ? (
-              <img src={product.proxyAvatarUrl} alt="Avatar" className="w-16 h-16 rounded-full object-cover border border-border" onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId}`; }} />
+              <img src={product.proxyAvatarUrl} alt="Avatar" className="w-16 h-16 rounded-full object-cover border border-border" onError={(e) => { e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId ?? product.id}`; }} />
             ) : (
               <div className="w-16 h-16 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs">
                 None

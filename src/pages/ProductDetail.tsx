@@ -49,7 +49,9 @@ const ProductDetail = () => {
   // Look up maker username from owner_id or user_id
   // For proxy submissions, only link if ownership was transferred (ownerId set)
   // For regular submissions, use userId
-  const makerUserId = product?.ownerId || (product?.proxyCreatorName ? undefined : product?.userId);
+  const makerUserId =
+    product?.ownerId ||
+    (product?.proxyCreatorName || !product?.userId ? undefined : product.userId);
   const { data: makerUsernameById } = useMakerUsername(makerUserId);
 
   // For proxy submissions without owner_id, use the proxy_creator_name directly as profile link
@@ -183,11 +185,11 @@ const ProductDetail = () => {
                 {/* Creator Info - inline */}
                 <div className="flex items-center gap-2 mb-4">
                   <img
-                    src={product.creatorAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId}`}
+                    src={product.creatorAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId ?? product.id}`}
                     alt={product.creatorName || 'Creator'}
                     className="w-7 h-7 rounded-full"
                     onError={(e) => {
-                      e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId}`;
+                      e.currentTarget.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId ?? product.id}`;
                     }}
                   />
                   <span className="text-sm text-muted-foreground">

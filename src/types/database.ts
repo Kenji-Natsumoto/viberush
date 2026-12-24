@@ -64,7 +64,8 @@ export interface DbProduct {
   time_to_build: string | null;
   votes_count: number;
   vibe_score: number;
-  user_id: string;
+  /** Null for anonymous (no-login) SHIP submissions */
+  user_id: string | null;
   contact_email: string | null;
   x_url?: string | null;
   linkedin_url?: string | null;
@@ -97,7 +98,8 @@ export interface Product {
   timeToBuild: string;
   votes: number;
   vibeScore: number;
-  userId: string;
+  /** Null for anonymous (no-login) SHIP submissions */
+  userId: string | null;
   contactEmail: string;
   xUrl?: string;
   linkedinUrl?: string;
@@ -119,8 +121,9 @@ export interface Product {
 
 // Transform database product to frontend product
 export function dbProductToProduct(dbProduct: DbProduct, globalAvatarUrl?: string): Product {
-  // Default avatar based on user_id
-  const defaultAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${dbProduct.user_id}`;
+  // Default avatar based on user_id (or product id for anonymous SHIPs)
+  const avatarSeed = dbProduct.user_id ?? dbProduct.id;
+  const defaultAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${avatarSeed}`;
   
   // Priority: proxy_avatar_url > globalAvatarUrl (from user_metadata) > DiceBear default
   const creatorName = dbProduct.proxy_creator_name || 'Vibe Coder';

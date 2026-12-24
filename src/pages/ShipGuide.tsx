@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { PostShipOverlay } from "@/components/PostShipOverlay";
-import { Download, ExternalLink, Image, Layers, CheckCircle2, Sparkles, FileText, PenTool, ChevronRight } from "lucide-react";
+import { QuickShipForm } from "@/components/QuickShipForm";
+import { Download, Image, Layers, CheckCircle2, Sparkles, FileText, PenTool } from "lucide-react";
 import bannerExample1 from "@/assets/banner-example-1.jpg";
 import bannerExample2 from "@/assets/banner-example-2.jpg";
 import bannerExample3 from "@/assets/banner-example-3.jpg";
@@ -10,11 +11,6 @@ import thumbnailGood from "@/assets/thumbnail-good.png";
 import thumbnailBad from "@/assets/thumbnail-bad.png";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/contexts/AuthContext";
-import { useCreateProduct } from "@/hooks/useProducts";
-import { fireConfetti } from "@/lib/confetti";
 
 const CHECKLIST_URL = "/ship-checklist.csv";
 const PSD_URL = "#photoshop-template";
@@ -46,73 +42,21 @@ const thumbnailTips = [
 ];
 
 export default function ShipGuide() {
-  const { user } = useAuth();
-  const createProduct = useCreateProduct();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [shipped, setShipped] = useState(false);
   const [shippedProductId, setShippedProductId] = useState<string | null>(null);
   const [showOverlay, setShowOverlay] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!name.trim()) e.name = "Required";
-    if (!description.trim()) e.description = "Required";
-    // makerName (Demo URL) is optional
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const handleShip = async () => {
-    if (!validate()) return;
-    try {
-      const product = await createProduct.mutateAsync({
-        name: name.trim(),
-        description: description.trim(),
-      });
-      fireConfetti();
-      setShipped(true);
-      setShippedProductId(product.id);
-      setShowOverlay(true);
-    } catch {}
-  };
-
-  const handleReset = () => {
-    setName("");
-    setDescription("");
-    setShipped(false);
-    setShippedProductId(null);
-    setShowOverlay(false);
-    setErrors({});
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header onSubmitClick={() => {}} />
 
       <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 py-16">
-        {/* Sign-up prompt for unauthenticated users */}
-        {!user && (
-          <div className="flex items-center gap-2 p-3 mb-6 rounded-lg bg-amber-500/10 border border-amber-500/30">
-            <span className="text-amber-600 dark:text-amber-400">⚠</span>
-            <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
-              Please{' '}
-              <a href="/auth?mode=signup" className="underline font-semibold hover:text-amber-900 dark:hover:text-amber-300">
-                sign up
-              </a>{' '}
-              to submit.
-            </p>
-          </div>
-        )}
-
         {/* Page Header */}
         <div className="text-center mb-16">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight mb-4">
             THE 30sec. SHIP
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            2 fields. 30 seconds. Your product goes live on VibeRush.
+            3 fields. Free · No account needed. Name, description & contact — then you&apos;re live.
           </p>
         </div>
 
@@ -156,84 +100,18 @@ export default function ShipGuide() {
         <section className="mb-20 bg-muted -mx-4 sm:-mx-6 px-4 sm:px-6 py-8 rounded-2xl">
           <div className="flex items-center gap-2 mb-6">
             <Sparkles className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-semibold text-foreground">SHIP in 2 Fields</h2>
+            <h2 className="text-xl font-semibold text-foreground">SHIP in 3 Fields</h2>
           </div>
           <p className="text-muted-foreground mb-8 leading-relaxed">
-            That's all it takes to publish your work to the world. No friction. No lengthy forms. Just two fields and you're live.
+            Name, description, and a private contact (email or SNS). No account needed — you can
+            add URL, maker name, and more details later.
           </p>
-          {shipped ? (
-            <Card className="border border-border bg-muted/30">
-              <CardContent className="p-6 sm:p-8 text-center space-y-4">
-                <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto" />
-                <h3 className="text-xl font-bold text-foreground">Shipped! 🎉</h3>
-                <p className="text-sm text-muted-foreground">
-                  Your proof is now live on VibeRush. Add more details or ship another one.
-                </p>
-                <div className="flex items-center justify-center gap-3 pt-2">
-                  <Button variant="outline" onClick={handleReset}>
-                    Ship another
-                  </Button>
-                  {shippedProductId && (
-                    <Button asChild className="gap-1">
-                      <a href={`/product/${shippedProductId}`}>
-                        View your SHIP <ChevronRight className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="border border-border bg-muted/60">
-              <CardContent className="p-6 sm:p-8 space-y-4">
-                {!user && (
-                  <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                    <span className="text-yellow-600 dark:text-yellow-400 text-sm">⚠️</span>
-                    <p className="text-sm text-yellow-700 dark:text-yellow-300">
-                      Please <a href="/auth?mode=signup" className="underline font-medium">sign up</a> to SHIP.
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                    Product Name
-                  </label>
-                  <Input
-                    value={name}
-                    onChange={(e) => { setName(e.target.value); setErrors(p => ({ ...p, name: "" })); }}
-                    placeholder="e.g. VibeFlow"
-                    className="bg-background border-border"
-                  />
-                  {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                    Description
-                  </label>
-                  <p className="text-xs text-amber-600 dark:text-amber-400 font-medium mb-2 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">
-                    ✏️ Keep it short and simple — describe what your product does in plain English, as if explaining it to a friend.
-                  </p>
-                  <Textarea
-                    value={description}
-                    onChange={(e) => { setDescription(e.target.value); setErrors(p => ({ ...p, description: "" })); }}
-                    placeholder="What does your app do?"
-                    rows={3}
-                    className="bg-background border-border resize-none"
-                  />
-                  {errors.description && <p className="text-xs text-destructive mt-1">{errors.description}</p>}
-                </div>
-                <div className="pt-2">
-                  <Button
-                    onClick={handleShip}
-                    disabled={!user || createProduct.isPending}
-                    className="gap-2"
-                  >
-                    {createProduct.isPending ? "Shipping..." : "SHIP →"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <QuickShipForm
+            onShipped={(id) => {
+              setShippedProductId(id);
+              setShowOverlay(true);
+            }}
+          />
         </section>
 
         {/* Section 2: Action First */}

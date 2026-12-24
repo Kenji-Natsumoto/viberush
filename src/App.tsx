@@ -25,6 +25,7 @@ import Explore from "./pages/Explore";
 import Chronicles from "./pages/Chronicles";
 import ChroniclesAdmin from "./pages/ChroniclesAdmin";
 import ShipGuide from "./pages/ShipGuide";
+import Ship from "./pages/Ship";
 import MakerProfile from "./pages/MakerProfile";
 import MoreDetail from "./pages/MoreDetail";
 import Question from "./pages/Question";
@@ -72,6 +73,7 @@ const App = () => (
             <Route path="/admin/analytics" element={<AdminAnalytics />} />
             <Route path="/admin/revise" element={<AdminRevise />} />
             <Route path="/admin/curations" element={<AdminCurations />} />
+            <Route path="/ship" element={<Ship />} />
             <Route path="/ship-guide" element={<ShipGuide />} />
             <Route path="/maker/:username" element={<MakerProfile />} />
             <Route path="/more-detail" element={<MoreDetail />} />

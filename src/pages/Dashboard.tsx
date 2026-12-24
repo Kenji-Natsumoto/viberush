@@ -44,7 +44,7 @@ function useMyProducts() {
 
 function MakerLink({ product }: { product: Product }) {
   // Resolve maker username: owner first, then creator
-  const resolveId = product.ownerId || product.userId;
+  const resolveId = product.ownerId || product.userId || undefined;
   const { data: makerUsername } = useMakerUsername(resolveId);
 
   // For proxy products without a registered profile, try proxy_creator_name

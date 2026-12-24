@@ -158,14 +158,17 @@ export function useProduct(productId: string | undefined) {
           }
         } else {
           // Non-proxy (direct submission): use user_id's maker profile avatar
+          // Anonymous SHIPs have null user_id — skip profile lookup
           const profileUserId = dbProduct.owner_id || dbProduct.user_id;
-          const { data: profile } = await supabase
-            .from('maker_profiles')
-            .select('avatar_url')
-            .eq('id', profileUserId)
-            .maybeSingle();
-          if (profile?.avatar_url) {
-            fallbackAvatar = profile.avatar_url;
+          if (profileUserId) {
+            const { data: profile } = await supabase
+              .from('maker_profiles')
+              .select('avatar_url')
+              .eq('id', profileUserId)
+              .maybeSingle();
+            if (profile?.avatar_url) {
+              fallbackAvatar = profile.avatar_url;
+            }
           }
         }
       }

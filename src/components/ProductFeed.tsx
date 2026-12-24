@@ -112,7 +112,7 @@ export function ProductFeed() {
               key={product.id} 
               product={product} 
               rank={index + 1}
-              creatorId={product.userId}
+              creatorId={product.userId ?? undefined}
             />
           ))}
         </div>
