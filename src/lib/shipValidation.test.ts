@@ -241,6 +241,21 @@ describe("private contact fields must not leak into public products", () => {
     expect(source).toContain('rpc("create_product_with_contact"');
     expect(source).toContain("buildCreateProductPayload");
     expect(source).not.toMatch(/contact_email\s*:/);
+    // Form UI is required 3 fields only — no optional URL/Maker accordion
+    expect(source).not.toContain("Add URL & Maker Name");
+    expect(source).not.toContain("Collapsible");
+    expect(source).toContain("SHIP →");
+  });
+
+  it("App routes /ship and /ship-guide to ShipGuide", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "../App.tsx"),
+      "utf8",
+    );
+    expect(source).toContain('path="/ship"');
+    expect(source).toContain('path="/ship-guide"');
+    expect(source).toContain("element={<ShipGuide />}");
+    expect(source).not.toMatch(/from ["'].*\/pages\/Ship["']/);
   });
 });
 

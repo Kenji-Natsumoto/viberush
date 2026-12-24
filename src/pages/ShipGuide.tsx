@@ -56,7 +56,7 @@ export default function ShipGuide() {
             THE 30sec. SHIP
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            3 fields. Free · No account needed. Name, description & contact — then you&apos;re live.
+            3 fields. 30 seconds. Your product goes live on VibeRush.
           </p>
         </div>
 
@@ -103,8 +103,8 @@ export default function ShipGuide() {
             <h2 className="text-xl font-semibold text-foreground">SHIP in 3 Fields</h2>
           </div>
           <p className="text-muted-foreground mb-8 leading-relaxed">
-            Name, description, and a private contact (email or SNS). No account needed — you can
-            add URL, maker name, and more details later.
+            That&apos;s all it takes to publish your work to the world. No account needed, no friction,
+            no lengthy forms. Just three fields and you&apos;re live.
           </p>
           <QuickShipForm
             onShipped={(id) => {
