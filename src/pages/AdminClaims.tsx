@@ -193,7 +193,7 @@ const AdminClaims = () => {
                       {product.name}
                     </Link>
                     <p className="text-xs text-muted-foreground truncate">
-                      Submitted by: {product.userId.slice(0, 8)}...
+                      Submitted by: {product.userId ? `${product.userId.slice(0, 8)}...` : 'Anonymous'}
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">Self-managed</span>

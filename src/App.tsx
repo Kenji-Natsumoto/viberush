@@ -72,6 +72,7 @@ const App = () => (
             <Route path="/admin/analytics" element={<AdminAnalytics />} />
             <Route path="/admin/revise" element={<AdminRevise />} />
             <Route path="/admin/curations" element={<AdminCurations />} />
+            <Route path="/ship" element={<ShipGuide />} />
             <Route path="/ship-guide" element={<ShipGuide />} />
             <Route path="/maker/:username" element={<MakerProfile />} />
             <Route path="/more-detail" element={<MoreDetail />} />

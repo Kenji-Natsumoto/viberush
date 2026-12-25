@@ -31,7 +31,7 @@ export function FeaturedBuilders() {
       .filter((p) => p.isFeatured)
       .map((product) => ({
         name: product.creatorName || 'Vibe Coder',
-        avatarUrl: product.creatorAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId}`,
+        avatarUrl: product.creatorAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${product.userId ?? product.id}`,
         productId: product.id,
         productName: product.name,
       }));
